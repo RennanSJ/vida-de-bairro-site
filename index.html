@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vida de Bairro: o jogo em que o bairro lembra de tudo</title>
+<meta name="description" content="Você tem 18 anos, R$ 500 e uma vida inteira pela frente. Um simulador de vida brasileiro para Android, gratuito, em que cada escolha volta décadas depois.">
+<meta name="theme-color" content="#0b1e3a">
+<link rel="canonical" href="https://rennansj.github.io/vida-de-bairro-site/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Vida de Bairro">
+<meta property="og:description" content="18 anos, R$ 500 e um bairro que lembra de tudo. Cada escolha muda a sua vida.">
+<meta property="og:url" content="https://rennansj.github.io/vida-de-bairro-site/">
+<meta property="og:image" content="https://rennansj.github.io/vida-de-bairro-site/img/compartilhar.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icone.png">
+<link rel="preload" href="fontes/Nunito.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+  @font-face { font-family: Nunito; src: url(fontes/Nunito.ttf); font-weight: 200 1000; font-display: swap; }
+  @font-face { font-family: Caveat; src: url(fontes/Caveat.ttf); font-weight: 400 700; font-display: swap; }
+  :root {
+    color-scheme: dark;
+    --noite: #0b1e3a; --fundo2: #081730; --cartao: #12294d; --borda: #2a4d80;
+    --texto: #f2f6ff; --suave: #b4c3dc; --sol: #ffbf1f; --papel: #f1e3bd; --tinta: #3a2c1c;
+    --lado: clamp(20px, 5vw, 72px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--noite); color: var(--texto); font: 500 1.0625rem/1.6 Nunito, system-ui, sans-serif; }
+  img { display: block; max-width: 100%; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { font-weight: 900; line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; }
+  h2 { font-size: clamp(1.9rem, 4.2vw, 3.1rem); }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; border-radius: 6px; }
+  .miolo { max-width: 1160px; margin: 0 auto; padding-inline: var(--lado); }
+  section { padding-block: clamp(64px, 9vw, 120px); }
+  .abre { max-width: 40rem; display: grid; gap: 14px; }
+  .abre p { color: var(--suave); text-wrap: pretty; }
+  .meio { margin-inline: auto; text-align: center; justify-items: center; }
+  .botao {
+    display: inline-block; background: var(--sol); color: #1a1a1a; font-weight: 800; font-size: 1.1rem;
+    text-decoration: none; padding: 15px 28px; border-radius: 12px; box-shadow: 0 4px 0 #a87400;
+  }
+  .botao:hover { background: #ffcd4d; }
+  .botao:active { transform: translateY(3px); box-shadow: 0 1px 0 #a87400; }
+
+  /* Abertura */
+  .topo { display: grid; align-items: center; min-height: min(100svh, 960px); padding-block: 40px 56px; }
+  .topo-grade { display: grid; grid-template-columns: 1fr auto; gap: clamp(32px, 6vw, 96px); align-items: center; width: 100%; }
+  .topo-texto { display: grid; gap: 22px; justify-items: start; }
+  .topo h1 { font-size: clamp(2.7rem, 6vw, 5rem); }
+  .topo h1 span { display: block; }
+  .topo h1 .agora { color: var(--sol); }
+  .topo-texto > p { font-size: 1.2rem; color: var(--suave); max-width: 32rem; }
+  .topo-texto > .miudo { font-size: 1rem; }
+  .topo-arte { position: relative; overflow: hidden; height: min(78svh, 740px); aspect-ratio: 3 / 4; border-radius: 24px; box-shadow: 0 30px 80px rgb(3 10 24 / .6); }
+  .topo-arte img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .topo { position: relative; overflow: hidden; isolation: isolate; }
+  .topo-fundo { position: absolute; inset: -60px; z-index: -1; background: url(img/titulo.webp) 50% 62% / cover; filter: blur(34px) saturate(1.2); }
+  .topo-fundo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--noite) 90px, rgb(11 30 58 / .8) 45%, rgb(11 30 58 / .72)); }
+  .topo-texto > p { color: #d9e3f5; }
+  .pipa { position: absolute; width: 38px; transform-origin: 50% 400%; pointer-events: none; }
+  .p1 { left: calc(50% - 60px); top: 12%; } .p2 { left: max(2%, calc(50% - 640px)); top: 76%; width: 26px; } .p3 { right: max(1.5%, calc(50% - 680px)); top: 22%; width: 26px; }
+  @media (max-width: 1240px) { .p2, .p3 { display: none; } }
+
+  /* Barra que aparece depois da abertura */
+  .barra { position: fixed; inset: 0 0 auto; z-index: 10; background: rgb(8 23 48 / .86); backdrop-filter: blur(12px); transform: translateY(-105%); visibility: hidden; transition: transform .3s, visibility .3s; }
+  .barra.visivel { transform: none; visibility: visible; }
+  .barra .miolo { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .barra strong { margin-right: auto; font-weight: 900; font-size: 1.15rem; white-space: nowrap; }
+  .barra strong b { color: var(--sol); font-weight: 900; }
+  .barra a:not(.botao) { text-decoration: none; padding-block: 10px; }
+  .barra a:not(.botao):hover { color: var(--sol); }
+  .barra .botao { font-size: 1rem; padding: 8px 18px; white-space: nowrap; }
+  section { scroll-margin-top: 40px; }
+
+  /* O bairro envelhece */
+  .bairro { --t: 0%; --ceu: color-mix(in oklab, #4a2350 var(--t), #081730); background: var(--ceu); }
+  .tempo { position: sticky; top: 64px; z-index: 2; background: var(--ceu); padding-block: 14px 10px; margin-top: 22px; }
+  .tempo-linha { display: flex; align-items: center; gap: 14px; }
+  .tocar { margin-left: auto; font: 800 1rem Nunito, sans-serif; color: var(--texto); background: none; border: 2px solid var(--sol); border-radius: 10px; min-height: 44px; padding: 6px 16px; cursor: pointer; }
+  .tocar:hover { background: var(--sol); color: #1a1a1a; }
+  .tempo output { font-weight: 900; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tempo .ano { color: var(--suave); font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0 0; background: none; cursor: pointer; --p: 0%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--sol) var(--p), var(--borda) var(--p)); }
+  input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: var(--borda); }
+  input[type=range]::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--sol); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 8px; background: #fff; border: 5px solid var(--sol); }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 8px; background: #fff; border: 5px solid var(--sol); }
+  .pontas { display: flex; justify-content: space-between; color: var(--suave); font-size: .95rem; }
+  .lugares { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 34px 28px; }
+  .cena { position: relative; aspect-ratio: 9 / 5; border-radius: 12px; overflow: hidden; background: var(--cartao); }
+  .cena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.025); visibility: hidden; }
+  .cena img.antes { visibility: visible; }
+  .cena img.atual { visibility: visible; z-index: 1; }
+  .lugares h3 { font-size: 1.25rem; font-weight: 800; margin-top: 12px; line-height: 1.25; }
+  .lugares p { color: var(--suave); max-width: 46ch; }
+  .lugares li.mudou h3 { color: var(--sol); }
+
+  /* Linha da pipa: liga a escolha à consequência */
+  .volta-grade { position: relative; }
+  .linha { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .linha path { fill: none; stroke: var(--sol); stroke-width: 3; }
+  .volta-grade .pipa { left: 0; top: 0; width: 34px; margin: -24px 0 0 -17px; transform-origin: 50% 26%; }
+  .aviso { color: var(--suave); margin: 36px auto 0; max-width: 60ch; text-align: center; text-wrap: balance; }
+
+  /* Tudo volta */
+  .volta-grade { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 88px); margin: 48px auto 0; max-width: 1000px; }
+  .volta-grade > div { display: grid; gap: 18px; align-content: start; justify-items: center; text-align: center; }
+  .volta-grade > div p { max-width: 26rem; }
+  .volta-grade h3 { font-size: 1.5rem; font-weight: 900; }
+  .volta-grade p { color: var(--suave); }
+  .volta-grade > div:last-child { margin-top: clamp(0px, 9vw, 120px); }
+  .tela { border-radius: 20px; border: 6px solid #050f20; width: 100%; max-width: 380px; height: auto; }
+
+  /* Gente */
+  .gente { background: var(--fundo2); }
+  .gente { overflow: hidden; }
+  .gente ul { list-style: none; padding: 0; margin: 84px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 88px 26px; }
+  .gente li {
+    --x: 50%; --y: 0%; position: relative; text-align: center; padding: 0 22px 28px; border-radius: 22px;
+    background: radial-gradient(300px circle at var(--x) var(--y), color-mix(in oklab, var(--c) 46%, transparent), transparent), linear-gradient(color-mix(in oklab, var(--c) 20%, var(--cartao)), var(--cartao));
+  }
+  .gente .rosto { position: relative; width: 156px; height: 156px; margin: -62px auto 16px; }
+  .gente .rosto::before { content: ""; position: absolute; inset: -26px; border-radius: 50%; background: radial-gradient(circle, var(--c) 38%, transparent 70%); opacity: .38; }
+  .gente img { position: relative; width: 100%; height: 100%; border-radius: 50%; border: 5px solid var(--c); background: var(--c); }
+  .gente h3 { font-size: 1.55rem; font-weight: 900; line-height: 1.2; color: color-mix(in oklab, var(--c) 72%, #fff); }
+  .gente p { color: #d5dff0; line-height: 1.5; margin-top: 6px; text-wrap: balance; }
+  .gente .abre p { margin-top: 0; color: var(--suave); }
+
+  /* Carta */
+  .carta { background: var(--papel); color: var(--tinta); }
+  .carta .miolo { display: grid; grid-template-columns: 1.1fr auto auto; gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .carta p { max-width: 34rem; margin-top: 16px; }
+  .carta .mao { font: 600 clamp(1.7rem, 3vw, 2.3rem)/1.25 Caveat, cursive; color: #2c4a94; margin-top: 26px; }
+  .carta .tela { width: clamp(190px, 21vw, 260px); border-color: var(--tinta); }
+  .carta .carimbo { display: inline-block; margin-top: 22px; max-width: none; border: 4px solid #1f8a4c; color: #17703c; border-radius: 10px; padding: 4px 18px; font-weight: 900; font-size: 1.5rem; letter-spacing: .02em; rotate: -4deg; }
+
+  /* Testar */
+  .testar .miolo { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
+  .testar ol { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; }
+  .testar ol li::marker { color: var(--sol); font-weight: 900; }
+  .testar .abre { justify-items: start; gap: 20px; }
+  .ficha { margin: 0; background: var(--cartao); border-radius: 16px; padding: 10px 26px; }
+  .ficha div { display: grid; grid-template-columns: 8em 1fr; gap: 12px; padding-block: 13px; }
+  .ficha div + div { border-top: 1px solid var(--borda); }
+  .ficha dt { color: var(--suave); }
+  .ficha dd { margin: 0; font-weight: 700; }
+
+  footer { background: var(--fundo2); padding-block: 36px; color: var(--suave); }
+  footer .miolo { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+  footer span { margin-right: auto; }
+  footer a { padding-block: 6px; }
+
+  @media (max-width: 860px) {
+    .topo { min-height: 0; padding-block: 0; }
+    .topo-grade { grid-template-columns: 1fr; gap: 0; padding: 0; }
+    .topo-arte { order: -1; height: auto; aspect-ratio: 9 / 11; max-height: 74svh; width: 100%; border-radius: 0; box-shadow: none; }
+    .topo-arte { -webkit-mask: linear-gradient(0deg, transparent, #000 24%); mask: linear-gradient(0deg, transparent, #000 24%); }
+    .p1 { left: 80%; top: 49%; width: 28px; } .p2, .p3 { display: none; }
+    .barra a:not(.botao) { display: none; }
+    .topo-texto { padding: 12px var(--lado) 40px; }
+    .carta .miolo { grid-template-columns: 1fr 1fr; }
+    .carta .miolo > div { grid-column: 1 / -1; }
+    .carta .tela { width: 100%; }
+    .testar .miolo { grid-template-columns: 1fr; }
+    .gente ul { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .lugares { gap: 24px 14px; }
+    .lugares h3 { font-size: 1.02rem; }
+    .lugares p { font-size: .94rem; line-height: 1.45; }
+    .volta-grade { grid-template-columns: 1fr; }
+    .gente ul { grid-template-columns: 1fr; gap: 84px; }
+    .linha, .volta-grade .pipa { display: none; }
+    .tela { border-width: 4px; border-radius: 14px; }
+    .ficha { padding-inline: 18px; }
+    .ficha div { grid-template-columns: 6.4em 1fr; }
+  }
+
+  /* Movimento: só para quem não pediu menos animação. Sem JavaScript, tudo aparece parado. */
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .barra { transition: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .topo h1 span, .topo-texto > :not(h1) { animation: sobe .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .topo h1 span:nth-child(1) { animation-delay: .15s; } .topo h1 span:nth-child(2) { animation-delay: .5s; } .topo h1 .agora { animation-delay: 1s; }
+    .topo-texto > :not(h1) { animation-delay: 1.35s; }
+    .topo-arte img { animation: chega 7s cubic-bezier(.2, .7, .2, 1) backwards; transform-origin: 50% 20%; }
+    .topo .pipa { animation: vento 5.5s ease-in-out infinite alternate; }
+    .topo .p2 { animation-duration: 7s; animation-delay: -3s; } .topo .p3 { animation-duration: 6.2s; animation-delay: -1.5s; }
+    .volta-grade .pipa { animation: balanca 2.8s ease-in-out infinite alternate; }
+    .cena img.entra { animation: pixels .7s steps(14) both; -webkit-mask: linear-gradient(90deg, #000 50%, transparent 50%) 0 0 / 200% 100%; mask: linear-gradient(90deg, #000 50%, transparent 50%) 0 0 / 200% 100%; }
+    .lugares li.agora h3 { animation: acende .9s; }
+    .botao { transition: background .15s, transform .15s, box-shadow .15s; }
+    .botao:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #a87400; }
+    .botao:active { transform: translateY(3px); box-shadow: 0 1px 0 #a87400; }
+    .gente li { transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .3s, filter .3s; }
+    .gente .rosto { transition: transform .4s cubic-bezier(.3, 1.7, .5, 1); }
+    .gente .rosto::before { transition: opacity .3s, transform .4s; }
+    .gente li:is(:hover, .foco) .rosto { transform: translateY(-14px) scale(1.14); }
+    .gente li:is(:hover, .foco) .rosto::before { opacity: .8; transform: scale(1.12); animation: brilho 1.6s ease-in-out infinite alternate; }
+    @media (hover: hover) {
+      .gente li:hover { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.03); z-index: 1; }
+      .gente ul:has(li:hover) li:not(:hover) { opacity: .42; filter: saturate(.4); }
+    }
+    .js .gente ul:not(.visto) li, .js .volta-grade > div:not(.visto) .tela, .js .carta .miolo:not(.visto) .tela { opacity: 0; }
+    .gente ul.visto li { animation: sobe .55s calc(var(--i) * 80ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+    .volta-grade > .visto .tela { animation: vira .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .carta .visto .tela { animation: carta .8s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .carta .visto .tela + .tela { animation-delay: .4s; }
+    .js .carta .miolo:not(.visto) :is(.mao span, .carimbo) { opacity: 0; }
+    .carta .visto .mao span { animation: escreve .3s calc(var(--i) * 130ms + .3s) linear backwards; }
+    .carta .visto .carimbo { animation: carimba .35s 2.7s cubic-bezier(.3, 0, .2, 1) backwards; }
+  }
+  @keyframes sobe { from { opacity: 0; transform: translateY(26px); } }
+  @keyframes chega { from { transform: scale(1.12); } }
+  @keyframes vento { from { transform: rotate(-5deg) translateY(6px); } to { transform: rotate(5deg) translateY(-10px); } }
+  @keyframes balanca { from { rotate: -12deg; } to { rotate: 12deg; } }
+  @keyframes pixels { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  @keyframes acende { from { color: #fff; transform: translateX(-8px); } }
+  @keyframes brilho { to { opacity: .5; transform: scale(1); } }
+  @keyframes vira { from { opacity: 0; transform: perspective(900px) rotateY(18deg) translateY(50px); } }
+  @keyframes carta { from { opacity: 0; transform: translateY(70px) rotate(5deg); } }
+  @keyframes escreve { from { opacity: 0; clip-path: inset(-20% 100% -20% 0); } to { opacity: 1; clip-path: inset(-20% -10% -20% 0); } }
+  @keyframes carimba { from { opacity: 0; transform: scale(2.4) rotate(8deg); } }
+</style>
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<nav class="barra" aria-label="Principal">
+  <div class="miolo">
+    <strong>Vida de <b>Bairro</b></strong>
+    <a href="#bairro">O bairro</a>
+    <a href="#gente">Personagens</a>
+    <a href="#carta">A carta</a>
+    <a class="botao" href="#testar">Quero testar</a>
+  </div>
+</nav>
+
+<header class="topo">
+  <div class="topo-fundo"></div>
+  <div class="miolo topo-grade">
+  <div class="topo-texto">
+    <h1><span>18 anos.</span><span>R$ 500.</span><span class="agora">E agora?</span></h1>
+    <p>Vida de Bairro é um simulador de vida brasileiro. Você acabou de sair da escola, mora com a mãe e a irmã, e tudo o que decidir volta um dia. Às vezes, décadas depois.</p>
+    <a class="botao" href="#testar">Quero testar o jogo</a>
+    <p class="miudo">Grátis, para Android. Em teste antes do lançamento.</p>
+  </div>
+  <div class="topo-arte"><img src="img/titulo.webp" width="1080" height="1920" alt="Logo do Vida de Bairro sobre um jovem de mochila que olha os telhados do bairro ao entardecer." fetchpriority="high"></div>
+  </div>
+  <svg class="pipa p1" viewBox="0 0 40 92" aria-hidden="true"><path d="M20 0 40 24 20 52 0 24Z" fill="#e0344f"/><path d="M20 0 40 24H20ZM0 24H20V52Z" fill="#ffbf1f"/><path d="M20 52q-9 9 0 18t0 20" fill="none" stroke="#ffbf1f" stroke-width="3"/></svg>
+  <svg class="pipa p2" viewBox="0 0 40 92" aria-hidden="true"><path d="M20 0 40 24 20 52 0 24Z" fill="#4aa8ff"/><path d="M20 0 40 24H20ZM0 24H20V52Z" fill="#f2f6ff"/><path d="M20 52q-9 9 0 18t0 20" fill="none" stroke="#f2f6ff" stroke-width="3"/></svg>
+  <svg class="pipa p3" viewBox="0 0 40 92" aria-hidden="true"><path d="M20 0 40 24 20 52 0 24Z" fill="#2ee6a0"/><path d="M20 0 40 24H20ZM0 24H20V52Z" fill="#f2f6ff"/><path d="M20 52q-9 9 0 18t0 20" fill="none" stroke="#f2f6ff" stroke-width="3"/></svg>
+</header>
+
+<main>
+  <section class="bairro" id="bairro">
+    <div class="miolo">
+      <div class="abre meio">
+        <h2>O bairro envelhece com você</h2>
+        <p>Uma vida no jogo vai dos 18 aos 60 anos. Arraste a idade e veja o que acontece com os lugares onde você cresceu.</p>
+      </div>
+      <div class="tempo">
+        <div class="tempo-linha"><output id="idade" for="regua">18 anos</output><span class="ano" id="ano">2026</span><button class="tocar" id="tocar" type="button" hidden>Passar o tempo</button></div>
+        <input type="range" id="regua" min="18" max="60" value="18" aria-label="Sua idade no jogo" aria-valuetext="18 anos, 2026">
+        <div class="pontas" aria-hidden="true"><span>18</span><span>60</span></div>
+      </div>
+      <ul class="lugares" id="lugares">
+        <li><div class="cena"><img src="img/padaria.webp" alt="" width="1188" height="660" loading="lazy"></div><h3>Padaria do Seu Zé</h3><p>Pão na chapa, café coado e um mural de “precisa-se” na parede.</p></li>
+        <li><div class="cena"><img src="img/mercadinho.webp" alt="" width="1188" height="660" loading="lazy"></div><h3>Mercadinho do Seu Nelson</h3><p>Três corredores, caderno de fiado e uma placa de câmera sem câmera nenhuma.</p></li>
+        <li><div class="cena"><img src="img/ponto_onibus.webp" alt="" width="1188" height="660" loading="lazy"></div><h3>Ponto final do ônibus</h3><p>Um abrigo de concreto, um banco pichado e muita espera.</p></li>
+        <li><div class="cena"><img src="img/praca.webp" alt="" width="1188" height="660" loading="lazy"></div><h3>Praça da Caixa d’Água</h3><p>Quadra de futsal, bancos quebrados e a caixa d’água azul desbotada.</p></li>
+      </ul>
+      <p class="aviso">Este é só um dos futuros possíveis. Em outra vida, a padaria pode ser sua e a quadra pode continuar sendo do bairro.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="miolo">
+      <div class="abre meio">
+        <h2>Nenhuma escolha fica para trás</h2>
+        <p>O jogo não avisa o que é certo. Ele guarda o que você fez e te lembra quando chega a hora.</p>
+      </div>
+      <div class="volta-grade">
+        <svg class="linha" aria-hidden="true"><path/></svg>
+        <svg class="pipa " viewBox="0 0 40 92" aria-hidden="true"><path d="M20 0 40 24 20 52 0 24Z" fill="#e0344f"/><path d="M20 0 40 24H20ZM0 24H20V52Z" fill="#ffbf1f"/><path d="M20 52q-9 9 0 18t0 20" fill="none" stroke="#ffbf1f" stroke-width="3"/></svg>
+        <div>
+          <h3>Aos 18, um pote de margarina</h3>
+          <p>A Bia, sua irmã, quer um microscópio de brinquedo. Você tem R$ 180 em moeda e nota amassada. Entrega para ela?</p>
+          <img class="tela" src="img/tela_pote.webp" width="720" height="1280" loading="lazy" alt="Tela do jogo: o aniversário da Bia, com as opções de entregar o pote para ela ou comprar algo mais barato.">
+        </div>
+        <div>
+          <h3>Anos depois, a defesa do mestrado</h3>
+          <p>A mensagem dela chega às seis e meia da manhã. E o jogo te conta por que ela está ali.</p>
+          <img class="tela" src="img/tela_defesa.webp" width="720" height="1280" loading="lazy" alt="Tela do jogo: a defesa do mestrado da Bia, com o cartão que lembra o microscópio dado em 2026.">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gente" id="gente">
+    <div class="miolo">
+      <div class="abre meio">
+        <h2>Gente que você conhece</h2>
+        <p>Eles crescem, mudam de casa, brigam com você e fazem as pazes. Alguns se despedem.</p>
+      </div>
+      <ul>
+        <li style="--c:#f5914e"><div class="rosto"><img src="img/mae.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>Mãe</h3><p>Costureira. Demonstra carinho fazendo comida, não falando.</p></div></li>
+        <li style="--c:#7cc7ea"><div class="rosto"><img src="img/bia.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>Bia</h3><p>Sua irmã. Te admira, mesmo fingindo que não.</p></div></li>
+        <li style="--c:#f5cf45"><div class="rosto"><img src="img/joao.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>João</h3><p>Graxa nas mãos, sorriso fácil e o sonho de abrir um lava-jato.</p></div></li>
+        <li style="--c:#f3a9c9"><div class="rosto"><img src="img/dona_ana.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>Dona Ana</h3><p>Tem a melhor vista da rua. Sabe de tudo pela janela.</p></div></li>
+        <li style="--c:#8fb0cf"><div class="rosto"><img src="img/tio_beto.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>Tio Beto</h3><p>“Você não foi tão ruim” é o maior elogio que ele sabe dar.</p></div></li>
+        <li style="--c:#c9b0f5"><div class="rosto"><img src="img/carlos.webp" width="256" height="256" loading="lazy" alt=""></div><div><h3>Carlos</h3><p>Filho do dono do mercadinho. Competitivo e muito bom de venda.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="carta" id="carta">
+    <div class="miolo">
+      <div>
+        <h2>Escreva para você aos 60</h2>
+        <p>Aos 18, você escreve uma carta para o futuro. Aos 60, ela volta para as suas mãos, e o jogo responde o que aconteceu com cada desejo.</p>
+        <p class="mao">“Espero que a mãe esteja bem. E que ela tenha parado de costurar de madrugada.”</p>
+        <p class="carimbo">ACONTECEU</p>
+      </div>
+      <img class="tela" src="img/tela_carta.webp" width="720" height="1280" loading="lazy" alt="Tela do jogo: a carta aberta aos 60 anos, com um desejo carimbado como Aconteceu.">
+      <img class="tela" src="img/tela_card.webp" width="720" height="1280" loading="lazy" alt="Tela do jogo: o card que resume a vida do Lucas aos 60 anos.">
+    </div>
+  </section>
+
+  <section class="testar" id="testar">
+    <div class="miolo">
+      <div class="abre">
+        <h2>Jogue antes de todo mundo</h2>
+        <p>O jogo está em teste fechado na Google Play, e quem testa ajuda a decidir como ele vai ser no lançamento.</p>
+        <ol>
+          <li>Inscreva-se com a conta Google da sua Play Store.</li>
+          <li>Aceite o convite do teste e instale o jogo.</li>
+          <li>Jogue um pouco por dia, por 14 dias, e conte o que achou.</li>
+        </ol>
+        <!-- LINK DE INSCRIÇÃO: trocar pelo link do formulário -->
+        <a class="botao" href="https://groups.google.com/g/vida-de-bairro">Quero testar o jogo</a>
+      </div>
+      <dl class="ficha">
+        <div><dt>Preço</dt><dd>Grátis, com anúncios. Sem compras.</dd></div>
+        <div><dt>Anúncios</dt><dd>Nunca no meio de uma escolha</dd></div>
+        <div><dt>Internet</dt><dd>Não precisa para jogar</dd></div>
+        <div><dt>Partidas</dt><dd>De 5 a 15 minutos</dd></div>
+        <div><dt>Finais</dt><dd>Seis, com epílogos</dd></div>
+        <div><dt>Aparelho</dt><dd>Android 7 ou mais novo</dd></div>
+        <div><dt>Idade</dt><dd>A partir de 13 anos</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="miolo">
+    <span>Vida de Bairro, um jogo da Maré Alta Studio</span>
+    <a href="privacidade.html">Política de privacidade</a>
+    <a href="mailto:marealtastudio013@gmail.com">marealtastudio013@gmail.com</a>
+  </div>
+</footer>
+
+<script>
+  // Cada lugar: [idade a partir da qual vale, imagem, nome, descrição]. Do jogo: data/bairro.json e data/locais.json.
+  const fases = [
+    [[29, "padaria", "Padaria do Zezinho", "O neto toca a padaria do avô. Agora tem cappuccino de pistache."],
+     [45, "padaria_igreja", "Igreja Pão da Vida", "Do letreiro antigo, aproveitaram o PÃO."]],
+    [[42, "mercadinho_farmacia", "Drogaria Esperança", "Ar-condicionado, balança de graça e a mesma placa de câmera. Com câmera, agora."]],
+    [[38, "ponto_estacao", "Estação Esperança", "O concreto virou vidro, com catraca e painel. O painel diz “3 minutos” há doze minutos."]],
+    [[50, "praca_estacionamento", "Praça da Caixa d’Água", "A quadra virou estacionamento. A caixa d’água continua lá, vigiando os carros."]]
+  ];
+  const regua = document.getElementById("regua");
+  const lugares = [...document.querySelectorAll("#lugares li")].map((li, i) => {
+    const h = li.querySelector("h3"), p = li.querySelector("p"), cena = li.querySelector(".cena"), base = cena.querySelector("img");
+    base.className = "atual";
+    const imgs = { inicio: base };
+    const passos = [[18, "inicio", h.textContent, p.textContent]];
+    for (const [idade, img, nome, texto] of fases[i]) {
+      const chave = base.getAttribute("src") === `img/${img}.webp` ? "inicio" : img;
+      if (!imgs[chave]) {
+        const n = new Image(1188, 660);
+        n.alt = ""; n.src = `img/${img}.webp`;
+        cena.append(n); imgs[chave] = n;
+      }
+      passos.push([idade, chave, nome, texto]);
+    }
+    return { li, h, p, imgs, passos, atual: "inicio" };
+  });
+  function mostrar() {
+    const idade = +regua.value, ano = 2026 + idade - 18;
+    document.getElementById("idade").textContent = `${idade} anos`;
+    document.getElementById("ano").textContent = ano;
+    regua.setAttribute("aria-valuetext", `${idade} anos, ${ano}`);
+    const pct = `${(idade - 18) / 42 * 100}%`;
+    regua.style.setProperty("--p", pct);
+    document.getElementById("bairro").style.setProperty("--t", pct);
+    for (const l of lugares) {
+      const [, chave, nome, texto] = l.passos.findLast(x => idade >= x[0]);
+      if (l.h.textContent !== nome || l.p.textContent !== texto) {
+        l.li.classList.remove("agora"); void l.li.offsetWidth; l.li.classList.add("agora");
+      }
+      if (l.h.textContent !== nome) l.h.textContent = nome;
+      if (l.p.textContent !== texto) l.p.textContent = texto;
+      l.li.classList.toggle("mudou", idade >= l.passos[1][0]);
+      if (l.atual !== chave) {
+        for (const k in l.imgs) l.imgs[k].className = "";
+        l.imgs[l.atual].className = "antes";
+        l.imgs[chave].className = "atual entra";
+        l.atual = chave;
+      }
+    }
+  }
+  mostrar();
+
+  // O tempo passa sozinho na primeira vez que o bairro aparece, e para assim que a pessoa mexe
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tocar = document.getElementById("tocar");
+  let relogio = 0;
+  function parar() {
+    clearInterval(relogio); relogio = 0;
+    tocar.textContent = +regua.value >= 60 ? "Começar de novo" : "Passar o tempo";
+  }
+  function passar() {
+    if (+regua.value >= 60) { regua.value = 18; mostrar(); }
+    tocar.textContent = "Pausar";
+    relogio = setInterval(() => { regua.value = +regua.value + 1; mostrar(); if (+regua.value >= 60) parar(); }, 230);
+  }
+  tocar.hidden = false;
+  tocar.addEventListener("click", () => relogio ? parar() : passar());
+  regua.addEventListener("input", () => { parar(); mostrar(); });
+
+  const ver = (alvo, margem, fazer) => {
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); fazer(alvo); } }, { rootMargin: `0px 0px -${margem}% 0px` });
+    o.observe(alvo);
+  };
+  if (!calmo) ver(document.getElementById("lugares"), 45, () => { if (!relogio && regua.value === "18") passar(); });
+  document.querySelectorAll(".gente li").forEach((li, i) => li.style.setProperty("--i", i));
+  document.querySelectorAll(".gente li").forEach(li => {
+    if (matchMedia("(hover: hover)").matches) {
+      li.addEventListener("pointermove", e => {
+        const b = li.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+        li.style.setProperty("--x", `${x * 100}%`); li.style.setProperty("--y", `${y * 100}%`);
+        li.style.setProperty("--ry", `${(x - .5) * 12}deg`); li.style.setProperty("--rx", `${(.5 - y) * 10}deg`);
+      });
+      li.addEventListener("pointerleave", () => ["--x", "--y", "--rx", "--ry"].forEach(p => li.style.removeProperty(p)));
+    } else new IntersectionObserver(([e]) => li.classList.toggle("foco", e.isIntersecting), { rootMargin: "-50% 0px -50% 0px" }).observe(li);
+  });
+  const mao = document.querySelector(".mao");
+  mao.innerHTML = mao.textContent.split(" ").map((p, i) => `<span style="--i:${i};display:inline-block">${p}</span>`).join(" ");
+  document.querySelectorAll(".gente ul, .volta-grade > div, .carta .miolo").forEach(el => ver(el, 22, e => e.classList.add("visto")));
+
+  const barra = document.querySelector(".barra");
+  new IntersectionObserver(([e]) => barra.classList.toggle("visivel", !e.isIntersecting), { rootMargin: "-80px 0px 0px" }).observe(document.querySelector(".topo"));
+
+  // A linha da pipa se desenrola com a rolagem, do pote de margarina até a defesa
+  const grade = document.querySelector(".volta-grade"), fio = grade.querySelector(".linha path"), pipa = grade.querySelector(".pipa");
+  let tamanho = 0;
+  function desenhar() {
+    const g = grade.getBoundingClientRect(), [a, b] = [...grade.querySelectorAll(".tela")].map(x => ({ x: x.offsetLeft - grade.offsetLeft * (x.offsetParent !== grade), y: x.offsetTop - grade.offsetTop * (x.offsetParent !== grade), w: x.offsetWidth, h: x.offsetHeight }));
+    const x1 = a.x + a.w, y1 = a.y + a.h * .82, x2 = b.x - 20, y2 = b.y + b.h * .5, m = (x1 + x2) / 2;
+    fio.setAttribute("d", `M${x1} ${y1} C${m + 40} ${y1 + 60} ${m - 60} ${y2 - 30} ${x2} ${y2}`);
+    tamanho = fio.getTotalLength(); fio.style.strokeDasharray = tamanho;
+    rolar();
+  }
+  function rolar() {
+    if (!tamanho) return;
+    const g = grade.getBoundingClientRect(), k = calmo ? 1 : Math.min(1, Math.max(0, (innerHeight * .75 - g.top) / g.height));
+    fio.style.strokeDashoffset = tamanho * (1 - k);
+    const p = fio.getPointAtLength(tamanho * k);
+    pipa.style.translate = `${p.x}px ${p.y}px`;
+  }
+  addEventListener("scroll", () => requestAnimationFrame(rolar), { passive: true });
+  new ResizeObserver(desenhar).observe(grade);
+</script>
+</body>
+</html>
